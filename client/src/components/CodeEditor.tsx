@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Play, RotateCcw, Save } from "lucide-react";
 import { useState } from "react";
 import { useTheme } from "./ThemeProvider";
+import { apiRequest } from "@/lib/queryClient";
 
 type Language = "javascript" | "html" | "css" | "python";
 
@@ -23,17 +24,30 @@ export function CodeEditor({
   const [output, setOutput] = useState("");
   const [isRunning, setIsRunning] = useState(false);
 
-  const handleRun = () => {
+  const handleRun = async () => {
     setIsRunning(true);
     console.log("Running code:", code);
     
-    setTimeout(() => {
+    try {
+      const result = await apiRequest("/api/execute", {
+        method: "POST",
+        body: JSON.stringify({ code, language }),
+      });
+
+      if (result.success) {
+        setOutput(`> Execution completed in ${result.executionTime}ms\n\n${result.output}`);
+      } else {
+        setOutput(`> Error:\n${result.error || "Unknown error"}`);
+      }
+
       if (onRun) {
         onRun(code, language);
       }
-      setOutput(`> Code executed successfully\n> Language: ${language}\n> Output: Hello, World!`);
+    } catch (error: any) {
+      setOutput(`> Error: ${error.message || "Failed to execute code"}`);
+    } finally {
       setIsRunning(false);
-    }, 500);
+    }
   };
 
   const handleReset = () => {

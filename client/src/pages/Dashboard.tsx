@@ -1,34 +1,25 @@
 import { ProgressCard } from "@/components/ProgressCard";
 import { LessonCard } from "@/components/LessonCard";
 import { BookOpen, Code, Trophy, Clock } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 
 export default function Dashboard() {
-  const lessons = [
-    {
-      id: 4,
-      title: "Input/Output",
-      description: "Master reading input and displaying output in your programs",
-      duration: "20 min",
-      difficulty: "beginner" as const,
-      icon: Code,
-    },
-    {
-      id: 5,
-      title: "Debugging Basics",
-      description: "Learn essential debugging techniques and tools",
-      duration: "25 min",
-      difficulty: "beginner" as const,
-      icon: Code,
-    },
-    {
-      id: 21,
-      title: "OOP Principles",
-      description: "Introduction to object-oriented programming concepts",
-      duration: "30 min",
-      difficulty: "intermediate" as const,
-      icon: BookOpen,
-    },
-  ];
+  const { data: lessons, isLoading } = useQuery<any[]>({
+    queryKey: ["/api/lessons"],
+  });
+
+  const { data: progress } = useQuery<any[]>({
+    queryKey: ["/api/progress"],
+  });
+
+  const completedLessons = progress?.filter(p => p.completed).length || 0;
+  const totalLessons = lessons?.length || 50;
+
+  const suggestedLessons = lessons?.slice(completedLessons, completedLessons + 3) || [];
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
 
   return (
     <div className="space-y-8">
@@ -44,8 +35,8 @@ export default function Dashboard() {
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <ProgressCard
           title="Lessons Completed"
-          value={12}
-          total={50}
+          value={completedLessons}
+          total={totalLessons}
           icon={BookOpen}
           description="Keep going!"
         />
@@ -75,8 +66,16 @@ export default function Dashboard() {
       <div>
         <h2 className="text-2xl font-semibold mb-4">Suggested Next Lessons</h2>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {lessons.map((lesson) => (
-            <LessonCard key={lesson.id} {...lesson} />
+          {suggestedLessons.map((lesson) => (
+            <LessonCard
+              key={lesson.id}
+              id={lesson.id}
+              title={lesson.title}
+              description={lesson.objectives[0] || "Learn key programming concepts"}
+              duration={`${lesson.estimatedMinutes} min`}
+              difficulty={lesson.difficulty}
+              icon={Code}
+            />
           ))}
         </div>
       </div>

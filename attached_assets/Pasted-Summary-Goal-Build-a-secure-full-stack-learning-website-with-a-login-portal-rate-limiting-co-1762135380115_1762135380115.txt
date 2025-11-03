@@ -1,0 +1,227 @@
+Summary / Goal
+
+Build a secure, full-stack learning website with a login portal, rate-limiting, cookie-based auth, and an interactive coding IDE that supports JavaScript, HTML, CSS and Python. Provide 50 clear, progressive lessons (each its own page) across fundamentals, OOP, data structures, and computer architecture/OS concepts. Each lesson must include explanations, examples, ≥3 practice questions, and at least one small project or exercise. Provide user metrics and an admin dashboard (secure admin account). UI should be clean, modern, mobile-responsive, and include a language-switch for the code editor.
+
+Tech stack (recommended)
+
+Frontend: React (default export component), Tailwind CSS (no import needed), TypeScript optional but recommended. Use shadcn/ui components & lucide-react icons for consistent UI. Use a single-page app with routing (e.g., react-router).
+
+Editor/Runner: Monaco Editor or CodeMirror for in-browser editing; use a sandbox/execution backend for Python and JS run safely (Docker or sandboxed serverless function). Client-side preview for HTML/CSS.
+
+Backend: Node.js + Express (or Fastify). Use REST API endpoints + JSON. Alternatively: Next.js with API routes if deploying to Vercel, but note serverless execution limits.
+
+Database: MongoDB (or PostgreSQL) for users, lessons, progress, metrics. (You have used Mongo earlier — keep an option.)
+
+Auth: JWT stored in HttpOnly, Secure cookies (or session cookies stored in Redis for sessions). Use bcrypt for password hashing.
+
+Rate limiting & security middleware: express-rate-limit, helmet, cors configured carefully.
+
+Testing & CI: unit tests (Jest), e2e (Playwright).
+
+Deployment: Vercel/Netlify for frontend; Render/Heroku/AWS/GCP for backend if server required. Use environment variables for secrets.
+
+High-level features (detailed)
+
+Authentication & Security Signup / Login endpoints with strong password hashing (bcrypt).
+
+Use HttpOnly, Secure, SameSite=Strict cookies for JWT/session tokens. Access tokens short-lived; refresh tokens rotated and stored in HttpOnly cookies.
+
+Rate-limiting: per-IP and per-account rules (e.g., 100 requests / 15min for public endpoints; configurable for login attempts).
+
+Login protections: exponential backoff on failed logins, temporary account lockouts after N failures, IP firewalling.
+
+CSRF protection (double-submit cookie or CSRF token).
+
+Input sanitization/validation server-side and client-side.
+
+CSP headers, X-Frame-Options, X-XSS-Protection via helmet.
+
+Cookies: mark HttpOnly, Secure, SameSite=Strict, include Path=/, optionally store minimal session id only.
+
+Admin account: do not hardcode plaintext credentials into repo. If you require a “hardcoded” admin experience, implement as:
+
+A hashed admin password stored in an environment variable (e.g., ADMIN_PASSWORD_HASH) that the server uses on startup to create or validate the admin user if it doesn't exist. Provide instructions for generating the hash (e.g., bcrypt.hash('strong-password', 12)), or a one-time setup script. This preserves the “hardcoded” admin but keeps it secure.
+
+If the user still wants a literal hardcoded admin string, generate advice: use a very long random password, do not commit to source control, store in .env, or provide a seed script that must be run locally.
+
+Audit logs for admin actions and suspicious auth events.
+
+Coding Interface (IDE) In-browser code editor (Monaco / CodeMirror) with:
+
+Language modes: JavaScript, HTML, CSS, Python.
+
+Run / Save / Reset buttons, console output area, inline error messages.
+
+Language switch toggle to re-run and re-evaluate user code in selected language.
+
+Live preview pane for HTML/CSS + JS.
+
+Safe execution:
+
+JavaScript: executed in an isolated iframe under strict CSP or server-side sandbox.
+
+Python: run server-side in a containerized sandbox or limited execution environment (resource/time limits).
+
+Auto-grader for practice problems: a problem definition + test cases run server-side with results returned to user. Show pass/fail per test and hints.
+
+Lessons & Content structure 50 lessons, each as its own route/page (/lessons/01-basics-of-programming, etc.). Group into modules:
+
+Module A — Fundamentals (Lessons 1–20)
+
+Module B — Intermediate & OOP (21–30)
+
+Module C — Data Structures & Algorithms (31–40)
+
+Module D — Computer Architecture & OS Concepts (41–50)
+
+Each lesson page contains:
+
+Title & learning objectives
+
+Short explanation (clear, plain language)
+
+Key examples & concepts (code snippets for JS/Python/HTML/CSS where relevant)
+
+Interactive mini-exercise embedded in the editor
+
+At least 3 practice questions (with auto-grading where possible) — mix of multiple-choice, fill-in output, and coding tasks
+
+One small project idea or guided project (mini project to apply concepts)
+
+Next/previous lesson nav + estimated time to complete
+
+Tags (difficulty, topics)
+
+Lesson metadata stored in DB or JSON files to power pages and editor bindings.
+
+Example lesson topics (compact list)
+
+Lessons 1–10: Variables & Types, Control Flow, Functions, I/O, Debugging, Basic HTML structure, CSS selectors, JS DOM basics, Basic Python syntax, Console & DevTools
+
+Lessons 11–20: Arrays/lists, Objects/dicts, Loops, Higher-order functions, Events, Forms & DOM, Debugging advanced, Tooling & dev workflow, Modules & imports, Packaging
+
+Lessons 21–30: OOP principles, classes & inheritance (JS/TS and Python), encapsulation, polymorphism, design patterns (factory, singleton), testing basics, error handling, refactoring, dependency management, APIs
+
+Lessons 31–40: Stacks, queues, linked lists, hash maps, trees, traversals, sorting (quick, merge), search algorithms, complexity (Big O), memory & pointers (conceptual), recursion
+
+Lessons 41–50: CPU basics, binary/hex, memory hierarchy, process vs thread, scheduling basics, I/O handling, virtual memory, file systems, boot process, simple OS services
+
+(We will produce a full table of 50 lessons with titles & 3 practice questions per lesson in a follow-up or as part of the deliverable.)
+
+Projects & Capstones Each module includes 2–3 guided projects of increasing complexity. Example small projects:
+
+Build a to-do app (HTML/CSS/JS)
+
+Simple blog with markdown editor (JS + local storage)
+
+Command-line quiz app in Python
+
+Mini web server and routing exercise (conceptual)
+
+Provide rubrics and automated tests for project basic checks.
+
+User Metrics & Analytics Track per-user:
+
+lesson completion status, attempt count, last activity timestamp
+
+time spent per lesson/session
+
+score per lesson, tests passed/failed
+
+aggregate metrics: leaderboards, completion percentage
+
+Privacy: allow users to opt out of analytics. Store only minimal required metrics. Provide privacy policy.
+
+Frontend dashboard for users showing progress and suggested next lessons.
+
+Admin dashboard: view user metrics, export CSV of metrics, remove users, moderate content, manage lessons.
+
+Admin dashboard & CMS Admin login (use same secure auth). Functionality:
+
+Create / edit / delete lessons (WYSIWYG or markdown + metadata)
+
+Publish/unpublish lessons
+
+Review submissions for projects
+
+Manage users and metrics
+
+Rate-limit config and IP ban management
+
+Admin account creation approach: one-time seeded admin via ENV variable ADMIN_PASSWORD_HASH. Provide CLI script to create admin user.
+
+Database Schemas (sketch)
+
+Users: { _id, username, email, passwordHash, role: "student"|"admin", createdAt, lastLogin, progress: { lessonId: { completed: bool, score, attempts, timeSpent } } }
+
+Lessons: { id, slug, title, module, order, contentMarkdown, examples, testCases, practiceQuestions[], project }
+
+Submissions: { id, userId, lessonId, code, language, result, timestamp }
+
+Metrics: aggregated tables for leaderboards & analytics.
+
+API Endpoints (sketch)
+
+POST /api/auth/signup
+
+POST /api/auth/login -> sets HttpOnly Secure cookie
+
+POST /api/auth/refresh
+
+POST /api/auth/logout
+
+GET /api/lessons
+
+GET /api/lessons/:slug
+
+POST /api/submit (code submission runner)
+
+GET /api/user/progress
+
+GET /api/admin/users (admin only)
+
+POST /api/admin/lessons (admin only)
+
+Rate limiting applied to /api/auth/*, /api/submit, and other heavy endpoints.
+
+UI / UX Notes
+
+Clean dashboard, left nav with modules, top-right profile menu, about page with your name and project links.
+
+Each lesson page: split view with content on left and code editor on right (or a bottom console on mobile).
+
+Day/night toggle (persist preference in cookie/localStorage).
+
+Accessible (keyboard nav), responsive, and fast.
+
+Deliverables
+
+Full source code (frontend + backend), with README and setup scripts.
+
+Seed script to create admin user from ADMIN_PASSWORD_HASH env var.
+
+50 lesson pages (content, practice questions, tests).
+
+Interactive code editor integrated with execution sandbox for JS & Python.
+
+Auto-grading runner and student progress tracking.
+
+Admin dashboard with lesson CMS and metrics export.
+
+Deployment instructions (Vercel + hosted backend or full stack deployment).
+
+Unit + integration tests for core logic, and security testing checklist.
+
+Implementation guidance & security warnings
+
+Do not commit secrets or plaintext admin credentials to version control.
+
+If you want an admin account available out-of-the-box for development, include a script that creates the admin account from an environment variable (already hashed or hashed at startup), and document how to rotate/change credentials.
+
+Use helmet(), CSP rules, and only allow required origins in CORS.
+
+For code execution, enforce CPU/memory/time limits and disable network access unless expressly needed.
+
+For Python execution, prefer containerized execution (Docker with seccomp) or a trusted worker service.
+
+Log security-sensitive events and create a plan for incident response.
